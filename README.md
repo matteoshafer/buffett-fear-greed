@@ -76,7 +76,43 @@ Extreme Fear did come before better 1-month returns (+2.1% vs +1.0% on average,
 - Trend-confirming (greed → higher returns): `credit` (+0.19 at 6m),
   `breadth` (+0.16 at 3m)
 
-Averaging them together cancels the signal. A likely next step is to split them
-into a contrarian "fear" gauge and a "trend health" filter, e.g. buy fear only
-while credit isn't deteriorating. That has to be tested walk-forward, since the
-split was chosen after looking at this sample.
+Averaging them together cancels the signal.
+
+## Split gauges + walk-forward test (`python3 walkforward.py`)
+
+So the index now also reports two separate gauges (alerts show both):
+
+- **Fear gauge** = mean of `vol_term`, `volatility`, `safe_haven`, `buffett` (contrarian)
+- **Trend gauge** = mean of `credit`, `breadth` (trend-confirming)
+
+That grouping was picked by looking at the full 2003–2026 sample, so
+`walkforward.py` re-derives it every January from past data only. Each
+component's sign and weight come from its correlation with 63-day forward
+returns, using only returns that had fully played out by the refit date.
+
+Out-of-sample, 2007-01 → 2026-12:
+
+| | 1m | 3m | 6m | 12m |
+|---|---|---|---|---|
+| Walk-forward edge (want +) | −0.02 | −0.04 | −0.02 | −0.06 |
+| Fear gauge, fixed (want −) | −0.11 | −0.10 | −0.10 | −0.06 |
+| Trend gauge, fixed (want +) | +0.08 | +0.22 | +0.23 | +0.13 |
+
+| Strategy | CAGR | Sharpe | MaxDD | Exposure | Trades |
+|---|---|---|---|---|---|
+| Buy & hold SPY | 10.4% | 0.60 | −55% | 100% | 0 |
+| Walk-forward (long if edge > 0) | 1.7% | 0.19 | −41% | 31% | 373 |
+| Fixed split, out when fear > 75 & trend < 50 **[in-sample]** | 11.1% | 0.64 | −49% | 87% | 345 |
+
+**Takeaways:**
+
+- **The honest test fails.** The walk-forward model loses badly. Its early refits
+  (2007–2009) had only ~3 years of history to learn from, got the signs backwards
+  going into 2008 and spent most of the recovery in cash.
+- **The fixed split only edges out buy & hold, and only in-sample.** It trades
+  ~17×/year, so before costs and taxes the edge is about zero.
+- **The trend gauge is the most promising piece.** From 2010 on, every walk-forward
+  refit independently found `credit` and `breadth` positive, so that part is
+  plausibly real rather than hindsight.
+- **Not ready for trading.** Candidates to test next: trend gauge alone as a risk
+  filter, a less twitchy exit (fewer trades), and adding T-bill returns for cash.

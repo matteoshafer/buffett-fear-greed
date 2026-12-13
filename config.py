@@ -31,6 +31,24 @@ WEIGHTS = {
     "buffett":     1.0,   # market cap / GDP (the actual Buffett Indicator)
 }
 
+# ── Split gauges ──────────────────────────────────────────────────────────
+# The first backtest showed the components disagree on direction, so the
+# composite cancels out. These two gauges keep them apart:
+#   fear gauge  -- inputs where greed has preceded LOWER returns (contrarian)
+#   trend gauge -- inputs where "greed" has preceded HIGHER returns (healthy
+#                  credit and broad participation confirm the trend)
+# NOTE: this grouping was chosen from the 2003-2026 full-sample correlations,
+# so backtests of it are in-sample. walkforward.py re-derives the grouping
+# each year from past data only -- trust that one instead.
+
+FEAR_COMPONENTS = ["vol_term", "volatility", "safe_haven", "buffett"]
+TREND_COMPONENTS = ["credit", "breadth"]
+
+# Walk-forward: refit component signs/weights once a year, using only data
+# whose forward returns had fully resolved by the refit date.
+WF_HORIZON = 63                  # forward-return horizon the weights target
+WF_MIN_TRAIN_DAYS = 756          # ~3 years of scores before the first refit
+
 # ── Zones (same bands CNN uses) ───────────────────────────────────────────
 
 ZONES = [

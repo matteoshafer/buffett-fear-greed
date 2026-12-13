@@ -63,6 +63,7 @@ def format_message(history: pd.DataFrame, events: list[str], crypto: dict | None
     if len(history) >= 6:
         lines.append(f"1d {today['composite'] - history['composite'].iloc[-2]:+.1f} · "
                      f"1w {today['composite'] - history['composite'].iloc[-6]:+.1f}")
+    lines.append(f"Fear gauge {today['fear_gauge']:.0f} · Trend gauge {today['trend_gauge']:.0f}")
     if events:
         lines += [""] + [f"⚠️ {e}" for e in events]
     lines.append("")

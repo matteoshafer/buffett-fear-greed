@@ -101,6 +101,8 @@ def compute(closes: pd.DataFrame, fred: dict[str, pd.Series],
 
     out = scores[cols].copy()
     out["buffett_ratio"] = b["buffett_ratio"]
+    out["fear_gauge"] = scores[config.FEAR_COMPONENTS].mean(axis=1)
+    out["trend_gauge"] = scores[config.TREND_COMPONENTS].mean(axis=1)
     out["composite"] = composite
     out["zone"] = composite.map(zone)
     out["spx"] = closes["^GSPC"]
