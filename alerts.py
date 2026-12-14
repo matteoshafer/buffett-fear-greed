@@ -76,7 +76,7 @@ def format_message(history: pd.DataFrame, events: list[str], crypto: dict | None
     return "\n".join(lines)
 
 
-def send(text: str) -> None:
+def send(text: str, photos: list[str] | None = None) -> None:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     print(text.replace("<b>", "").replace("</b>", "").replace("&amp;", "&"))
@@ -88,19 +88,26 @@ def send(text: str) -> None:
                           data={"chat_id": chat_id, "text": text, "parse_mode": "HTML"},
                           timeout=15)
         r.raise_for_status()
-        print("[alerts] sent to Telegram.")
+        for p in photos or []:
+            if os.path.exists(p):
+                with open(p, "rb") as f:
+                    requests.post(f"https://api.telegram.org/bot{token}/sendPhoto",
+                                  data={"chat_id": chat_id}, files={"photo": f},
+                                  timeout=30).raise_for_status()
+        print(f"[alerts] sent to Telegram ({len(photos or [])} charts).")
     except Exception as e:
         print(f"[alerts] Telegram send failed: {e}")
 
 
-def run(history: pd.DataFrame, crypto: dict | None, force: bool = False) -> None:
+def run(history: pd.DataFrame, crypto: dict | None, force: bool = False,
+        photos: list[str] | None = None) -> None:
     events = check_events(history)
     date = history.index[-1].date().isoformat()
     state = _load_state()
     already = state.get("last_alert_date") == date
 
     if (events or config.ALERT_ALWAYS_SEND_DAILY or force) and (not already or force):
-        send(format_message(history, events, crypto))
+        send(format_message(history, events, crypto), photos)
         state.update(last_alert_date=date, last_composite=round(float(history["composite"].iloc[-1]), 1),
                      last_zone=history["zone"].iloc[-1])
         _save_state(state)

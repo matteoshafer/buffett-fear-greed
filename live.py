@@ -12,6 +12,7 @@ import os
 import pandas as pd
 
 import alerts
+import charts
 import config
 import data_sources
 import index
@@ -31,7 +32,13 @@ def main() -> None:
     print(f"[live] {len(history)} days -> {config.HISTORY_PATH} "
           f"({history.index[0].date()} to {history.index[-1].date()})")
 
-    alerts.run(history, data_sources.crypto_fear_greed(), force=args.send)
+    paths = charts.render_all(history, closes)
+    print(f"[live] charts -> {charts.CHART_DIR}/ ({len(paths)} files)")
+
+    gauge = os.path.join(charts.CHART_DIR, "today.png")
+    drivers = os.path.join(charts.CHART_DIR, "components.png")
+    alerts.run(history, data_sources.crypto_fear_greed(), force=args.send,
+               photos=[gauge, drivers])
 
 
 if __name__ == "__main__":

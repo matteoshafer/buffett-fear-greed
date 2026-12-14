@@ -7,6 +7,17 @@ as one of its inputs.
 
 Alerts only for now. Trading waits on a backtest that holds up (see Results).
 
+## Latest reading
+
+![Today's reading](charts/today.png)
+
+![What's driving it](charts/components.png)
+
+![History](charts/history.png)
+
+Charts are regenerated on every `live.py` run (and by `python3 charts.py`), so
+they're as fresh as the last commit. Telegram alerts attach the first two.
+
 ## Components
 
 Each input is turned into a 0–100 score: its percentile against its own trailing
@@ -40,6 +51,8 @@ python3 -m venv venv && source venv/bin/activate && pip install -r requirements.
 cp .env.example .env        # optional: Telegram token/chat id (can reuse signal-scanner-bot's)
 python3 live.py --send      # compute + force-send today's summary
 python3 backtest.py         # full backtest, tables saved to data/backtest/
+python3 walkforward.py      # out-of-sample test of the fear/trend split
+python3 charts.py           # re-render charts/*.png
 ```
 
 Cron (weekdays after the close):
@@ -52,6 +65,10 @@ Alerts fire on a zone change or a move of ≥10 points in a day, at most once pe
 Set `ALERT_ALWAYS_SEND_DAILY = True` to get a summary every day.
 
 ## Results (2003-08 → 2026-12, 5,862 days)
+
+![Forward returns by zone](charts/zones.png)
+
+![Backtest](charts/backtest.png)
 
 **As built, the composite has no edge.** Its rank correlation with forward SPY
 returns is about 0 at every horizon (−0.06 at 1m, −0.01 at 3m, +0.02 at 6m,

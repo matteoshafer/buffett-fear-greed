@@ -93,7 +93,8 @@ def stats(daily_ret: pd.Series, position: pd.Series | None = None) -> dict:
     return out
 
 
-def strategies(hist: pd.DataFrame, spy: pd.Series) -> pd.DataFrame:
+def strategy_returns(hist: pd.DataFrame, spy: pd.Series) -> dict[str, tuple[pd.Series, pd.Series | None]]:
+    """name -> (daily return, held position or None for buy & hold)."""
     spy_ret = spy.pct_change().reindex(hist.index).fillna(0)
     s = hist["composite"]
     rules = {
@@ -105,13 +106,18 @@ def strategies(hist: pd.DataFrame, spy: pd.Series) -> pd.DataFrame:
         # Mostly invested, buy every fear dip, exit only on extreme greed.
         "Fear-buyer (in <45, out >80)": hysteresis(s, 45, 80, start_in=False),
     }
-    rows = {}
+    out = {}
     for name, pos in rules.items():
         if pos is None:
-            rows[name] = stats(spy_ret)
+            out[name] = (spy_ret, None)
         else:
             held = pos.shift(1).fillna(0)          # trade on next day's close
-            rows[name] = stats(spy_ret * held, held)
+            out[name] = (spy_ret * held, held)
+    return out
+
+
+def strategies(hist: pd.DataFrame, spy: pd.Series) -> pd.DataFrame:
+    rows = {name: stats(ret, held) for name, (ret, held) in strategy_returns(hist, spy).items()}
     return pd.DataFrame(rows).T
 
 
